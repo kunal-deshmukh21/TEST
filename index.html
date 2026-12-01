@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShaadiSthal - Tier 3 Marriage Hall Directory (Phase 1 MVP)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-800">
+
+  <!-- Top Navigation -->
+  <header class="bg-rose-900 text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="bg-amber-400 text-rose-950 font-bold px-2.5 py-1 rounded text-sm">SS</span>
+        <span class="font-bold text-lg tracking-tight">ShaadiSthal</span>
+        <span class="hidden sm:inline-block text-xs bg-rose-800 px-2 py-0.5 rounded text-rose-200">Tier-3 MVP</span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- City Selector -->
+        <select id="citySelector" onchange="filterHalls()" class="bg-rose-800 text-white text-sm rounded-lg px-3 py-1.5 border border-rose-700 focus:outline-none">
+          <option value="all">All Pilot Towns</option>
+          <option value="Alwar" selected>Alwar</option>
+          <option value="Satna">Satna</option>
+          <option value="Jaunpur">Jaunpur</option>
+        </select>
+
+        <!-- Owner Subscription CTA -->
+        <button onclick="openOwnerModal()" class="bg-amber-500 hover:bg-amber-400 text-rose-950 font-semibold text-xs sm:text-sm px-3 py-1.5 rounded-lg transition">
+          + List Your Hall
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero & Tier-3 Reality Filters -->
+  <section class="bg-gradient-to-b from-rose-900 to-rose-800 text-white pb-10 pt-6 px-4">
+    <div class="max-w-6xl mx-auto">
+      <h1 class="text-2xl sm:text-3xl font-bold mb-1">Find & Visit Marriage Halls Directly</h1>
+      <p class="text-rose-200 text-sm mb-6">Watch real walkthrough videos, check facilities, and connect directly with hall owners.</p>
+
+      <!-- Filter Box -->
+      <div class="bg-white text-stone-800 p-4 rounded-xl shadow-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-500 uppercase mb-1">Venue Type</label>
+          <select id="typeFilter" onchange="filterHalls()" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm">
+            <option value="all">All Types (Lawn & Hall)</option>
+            <option value="Marriage Lawn / Vatika">Marriage Lawn / Vatika</option>
+            <option value="AC Banquet Hall">AC Banquet Hall</option>
+            <option value="Community / Dharmashala">Community Hall</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-500 uppercase mb-1">Guest Capacity</label>
+          <select id="capacityFilter" onchange="filterHalls()" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm">
+            <option value="0">Any Guest Count</option>
+            <option value="300">300+ Guests</option>
+            <option value="500">500+ Guests</option>
+            <option value="800">800+ Guests</option>
+          </select>
+        </div>
+
+        <div class="flex items-center pt-2 sm:pt-5">
+          <label class="inline-flex items-center cursor-pointer select-none">
+            <input type="checkbox" id="halwaiFilter" onchange="filterHalls()" class="w-4 h-4 text-rose-800 rounded border-stone-300">
+            <span class="ml-2 text-sm font-medium text-stone-700">Outside Halwai Allowed</span>
+          </label>
+        </div>
+
+        <div class="flex items-end">
+          <button onclick="resetFilters()" class="w-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium text-sm py-2 px-4 rounded-lg transition">
+            Reset Filters
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Listings Grid -->
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-bold text-stone-800" id="resultCount">Showing Halls</h2>
+      <span class="text-xs text-stone-500">No hidden commission • Direct owner deal</span>
+    </div>
+
+    <div id="hallsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Cards injected by JS -->
+    </div>
+  </main>
+
+  <!-- Simulated Backend Toast (Shows how Phase 1 Subscription Lead Tracking Works) -->
+  <div id="toast" class="fixed bottom-4 right-4 max-w-sm bg-stone-900 text-white p-4 rounded-xl shadow-2xl border-l-4 border-amber-400 hidden z-50">
+    <p class="text-xs uppercase tracking-wider text-amber-400 font-bold mb-1">System Demo Alert</p>
+    <p id="toastMessage" class="text-sm text-stone-200"></p>
+  </div>
+
+  <!-- Video Walkthrough Modal -->
+  <div id="videoModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-4 py-3 border-b">
+        <h3 id="videoModalTitle" class="font-bold text-stone-800">60-Second Raw Walkthrough</h3>
+        <button onclick="closeVideoModal()" class="text-stone-500 hover:text-stone-800 font-bold text-xl">&times;</button>
+      </div>
+      <div class="bg-black aspect-video">
+        <video id="hallVideoPlayer" controls class="w-full h-full">
+          <source src="" type="video/mp4">
+          Your browser does not support HTML5 video.
+        </video>
+      </div>
+      <div class="p-3 bg-stone-50 text-xs text-stone-600 flex justify-between items-center">
+        <span>Unedited walkthrough: Main Gate, Lawn, Bridal Room & Halwai Area</span>
+        <button onclick="closeVideoModal()" class="bg-rose-900 text-white px-3 py-1.5 rounded-lg font-medium">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Site Visit / Callback Inquiry Modal -->
+  <div id="inquiryModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-start mb-3">
+        <div>
+          <span class="text-xs font-semibold text-rose-800 uppercase">Free Site Visit & Rate Quote</span>
+          <h3 id="inquiryHallName" class="text-xl font-bold text-stone-900">Hall Name</h3>
+        </div>
+        <button onclick="closeInquiryModal()" class="text-stone-400 hover:text-stone-700 text-2xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-stone-500 mb-4">Owner will call you directly to share exact rates and confirm visit timing.</p>
+
+      <form onsubmit="submitInquiry(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Your Name *</label>
+          <input type="text" id="custName" required placeholder="e.g., Rajesh Sharma" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Mobile / WhatsApp Number *</label>
+          <input type="tel" id="custPhone" required placeholder="e.g., 9876543210" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Tentative Wedding Month / Date</label>
+          <input type="text" id="custDate" placeholder="e.g., Nov 2026 or 24 Nov" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <button type="submit" class="w-full bg-rose-900 hover:bg-rose-800 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+          Get Owner Number & Book Visit
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Owner Subscription Pitch Modal -->
+  <div id="ownerModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-lg font-bold text-stone-900">Grow Your Marriage Hall Bookings</h3>
+        <button onclick="closeOwnerModal()" class="text-stone-400 hover:text-stone-700 text-2xl leading-none">&times;</button>
+      </div>
+      <p class="text-sm text-stone-600 mb-4">No commission per booking. Get direct customer calls and WhatsApp inquiries on a simple subscription plan.</p>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 text-xs space-y-1.5 text-stone-700">
+        <p><strong>Free Trial (60 Days):</strong> Basic listing + Free video shoot by our team</p>
+        <p><strong>Standard Plan (₹1,499/mo):</strong> Direct WhatsApp & Call buttons + Verified Badge</p>
+        <p><strong>Featured Top Spot (₹2,999/mo):</strong> Pinned #1 in your town during Sawa season</p>
+      </div>
+      <button onclick="closeOwnerModal(); showToast('Owner onboarding request received! Our local field executive will visit your hall.');" class="w-full bg-amber-500 hover:bg-amber-400 text-rose-950 font-bold py-2.5 rounded-lg text-sm">
+        Request Free Hall Listing
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Dummy Hall Data (Phase 1: No Prices, Rich Tier-3 Metadata, Subscription Tiers)
+    const halls = [
+      {
+        id: 1,
+        name: "Royal Vatika & Banquet Lawn",
+        city: "Alwar",
+        locality: "Station Road, Near Bus Stand",
+        type: "Marriage Lawn / Vatika",
+        capacity: 900,
+        rooms: "8 AC Rooms",
+        parking: "80 Cars + Bus Space",
+        outsideHalwai: true,
+        generator: "125 KVA DG Backup",
+        subscription: "FEATURED",
+        image: "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+        ownerPhone: "919876543210"
+      },
+      {
+        id: 2,
+        name: "Shree Krishna AC Banquet Hall",
+        city: "Alwar",
+        locality: "Civil Lines",
+        type: "AC Banquet Hall",
+        capacity: 400,
+        rooms: "6 AC Rooms",
+        parking: "40 Cars",
+        outsideHalwai: false,
+        generator: "Full Power Backup",
+        subscription: "VERIFIED",
+        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+        ownerPhone: "919876543211"
+      },
+      {
+        id: 3,
+        name: "Maharaja Garden & Mandap",
+        city: "Satna",
+        locality: "Rewa Road",
+        type: "Marriage Lawn / Vatika",
+        capacity: 1200,
+        rooms: "12 Rooms (8 AC)",
+        parking: "100+ Vehicles",
+        outsideHalwai: true,
+        generator: "Double DG Set",
+        subscription: "FEATURED",
+        image: "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+        ownerPhone: "919876543212"
+      },
+      {
+        id: 4,
+        name: "Agrawal Samaj Community Hall",
+        city: "Jaunpur",
+        locality: "Main Market Chowk",
+        type: "Community / Dharmashala",
+        capacity: 350,
+        rooms: "10 Non-AC Rooms",
+        parking: "Street + 25 Cars",
+        outsideHalwai: true,
+        generator: "62 KVA Generator",
+        subscription: "BASIC",
+        image: "https://images.unsplash.com/photo-1505236858219-8359eb29e329?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+        ownerPhone: "919876543213"
+      }
+    ];
+
+    let selectedHall = null;
+
+    function renderHalls(list) {
+      const grid = document.getElementById("hallsGrid");
+      document.getElementById("resultCount").textContent = `Showing ${list.length} Marriage Halls`;
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 bg-white rounded-xl border border-stone-200 text-stone-500">No halls match these filters. Try changing city or capacity.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(hall => `
+        <div class="bg-white rounded-2xl shadow-sm border ${hall.subscription === 'FEATURED' ? 'border-amber-400 ring-1 ring-amber-300' : 'border-stone-200'} overflow-hidden flex flex-col">
+          <!-- Image + Badges + Video Trigger -->
+          <div class="relative h-52 bg-stone-200">
+            <img src="${hall.image}" alt="${hall.name}" class="w-full h-full object-cover" />
+            
+            <!-- Subscription Tier Badge -->
+            <div class="absolute top-3 left-3 flex gap-1.5">
+              ${hall.subscription === 'FEATURED' ? `<span class="bg-amber-400 text-rose-950 text-xs font-bold px-2.5 py-1 rounded-md shadow">★ FEATURED</span>` : ''}
+              ${hall.subscription !== 'BASIC' ? `<span class="bg-emerald-600 text-white text-xs font-semibold px-2.5 py-1 rounded-md shadow">✓ Verified</span>` : ''}
+            </div>
+
+            <!-- Video Walkthrough Button -->
+            <button onclick="openVideoModal('${hall.name}', '${hall.videoUrl}')" class="absolute bottom-3 right-3 bg-black/75 hover:bg-black text-white text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5 backdrop-blur-sm transition">
+              <span>▶</span> Watch 60s Video Tour
+            </button>
+          </div>
+
+          <!-- Content -->
+          <div class="p-4 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-start gap-2">
+                <div>
+                  <span class="text-xs font-medium text-rose-800">${hall.type}</span>
+                  <h3 class="text-lg font-bold text-stone-900 leading-snug">${hall.name}</h3>
+                  <p class="text-xs text-stone-500 mt-0.5">📍 ${hall.locality}, ${hall.city}</p>
+                </div>
+                <!-- Price Hidden Policy -->
+                <div class="text-right shrink-0">
+                  <span class="inline-block bg-stone-100 text-stone-700 text-xs font-semibold px-2.5 py-1 rounded-lg border border-stone-200">
+                    Price on Request
+                  </span>
+                </div>
+              </div>
+
+              <!-- Tier-3 Reality Specs -->
+              <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-stone-100 text-xs text-stone-700">
+                <div>👥 <strong>Up to ${hall.capacity}</strong> Guests</div>
+                <div>🛏️ <strong>${hall.rooms}</strong></div>
+                <div>🍳 Halwai: <strong class="${hall.outsideHalwai ? 'text-emerald-700' : 'text-amber-700'}">${hall.outsideHalwai ? 'Outside Allowed' : 'In-House Only'}</strong></div>
+                <div>⚡ <strong>${hall.generator}</strong></div>
+              </div>
+            </div>
+
+            <!-- Direct Connector Action Buttons -->
+            <div class="mt-5 pt-3 border-t border-stone-100 grid grid-cols-3 gap-2">
+              <button onclick="trackDirectAction('${hall.name}', 'WhatsApp', '${hall.ownerPhone}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 px-2 rounded-lg text-center transition">
+                WhatsApp
+              </button>
+              <button onclick="trackDirectAction('${hall.name}', 'Phone Call', '${hall.ownerPhone}')" class="bg-stone-800 hover:bg-stone-900 text-white font-semibold text-xs py-2.5 px-2 rounded-lg text-center transition">
+                Call Owner
+              </button>
+              <button onclick="openInquiryModal('${hall.name}')" class="bg-rose-900 hover:bg-rose-800 text-white font-semibold text-xs py-2.5 px-2 rounded-lg text-center transition">
+                Book Visit
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function filterHalls() {
+      const city = document.getElementById("citySelector").value;
+      const type = document.getElementById("typeFilter").value;
+      const minCap = parseInt(document.getElementById("capacityFilter").value, 10);
+      const halwaiOnly = document.getElementById("halwaiFilter").checked;
+
+      const filtered = halls.filter(h => {
+        if (city !== "all" && h.city !== city) return false;
+        if (type !== "all" && h.type !== type) return false;
+        if (h.capacity < minCap) return false;
+        if (halwaiOnly && !h.outsideHalwai) return false;
+        return true;
+      });
+
+      // Keep Featured halls at the top
+      filtered.sort((a, b) => (a.subscription === "FEATURED" ? -1 : 1));
+      renderHalls(filtered);
+    }
+
+    function resetFilters() {
+      document.getElementById("citySelector").value = "all";
+      document.getElementById("typeFilter").value = "all";
+      document.getElementById("capacityFilter").value = "0";
+      document.getElementById("halwaiFilter").checked = false;
+      filterHalls();
+    }
+
+    // Video Modal Controls
+    function openVideoModal(hallName, videoUrl) {
+      document.getElementById("videoModalTitle").textContent = `${hallName} — Video Tour`;
+      const player = document.getElementById("hallVideoPlayer");
+      player.src = videoUrl;
+      document.getElementById("videoModal").classList.remove("hidden");
+      document.getElementById("videoModal").classList.add("flex");
+      player.play().catch(() => {});
+    }
+
+    function closeVideoModal() {
+      const player = document.getElementById("hallVideoPlayer");
+      player.pause();
+      player.src = "";
+      document.getElementById("videoModal").classList.add("hidden");
+      document.getElementById("videoModal").classList.remove("flex");
+    }
+
+    // Inquiry Modal Controls
+    function openInquiryModal(hallName) {
+      selectedHall = hallName;
+      document.getElementById("inquiryHallName").textContent = hallName;
+      document.getElementById("inquiryModal").classList.remove("hidden");
+      document.getElementById("inquiryModal").classList.add("flex");
+    }
+
+    function closeInquiryModal() {
+      document.getElementById("inquiryModal").classList.add("hidden");
+      document.getElementById("inquiryModal").classList.remove("flex");
+    }
+
+    function submitInquiry(e) {
+      e.preventDefault();
+      const name = document.getElementById("custName").value;
+      const phone = document.getElementById("custPhone").value;
+      closeInquiryModal();
+      showToast(`Lead saved! Sent WhatsApp alert to ${selectedHall} owner with customer ${name} (${phone}).`);
+      e.target.reset();
+    }
+
+    // Owner Modal
+    function openOwnerModal() {
+      document.getElementById("ownerModal").classList.remove("hidden");
+      document.getElementById("ownerModal").classList.add("flex");
+    }
+    function closeOwnerModal() {
+      document.getElementById("ownerModal").classList.add("hidden");
+      document.getElementById("ownerModal").classList.remove("flex");
+    }
+
+    // Track Direct WhatsApp / Call Clicks (Crucial for Subscription ROI proof)
+    function trackDirectAction(hallName, channel, phone) {
+      showToast(`Tracked ${channel} click for "${hallName}" (+91-${phone.slice(2)}). Counted in owner's monthly lead report.`);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastMessage").textContent = msg;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 5000);
+    }
+
+    // Initial render
+    filterHalls();
+  </script>
+</body>
+</html>
